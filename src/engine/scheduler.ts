@@ -53,6 +53,66 @@ export class MorseScheduler {
     this.options = { ...this.options, ...partial };
   }
 
+  /**
+   * Seamlessly switches the active encoded timeline (e.g. when the Speed slider
+   * changes mid-transmission) while preserving playback position and audio/visual sync.
+   */
+  public updateEncoded(newEncoded: EncodedMorse): void {
+    if (!this.running || !this.encoded) return;
+    if (newEncoded.events.length === 0 || newEncoded.totalDurationMs <= 0) return;
+
+    const oldEncoded = this.encoded;
+    const nowSec = this.getCurrentTimeSec();
+    const oldTotalSec = oldEncoded.totalDurationMs / 1000;
+    const oldLoopGapSec = (oldEncoded.unitMs * 7) / 1000;
+    const oldBaseStart = this.getLoopBaseStartSec(this.loopCount, oldTotalSec, oldLoopGapSec);
+    const oldElapsedSec = nowSec - oldBaseStart;
+
+    const newTotalSec = newEncoded.totalDurationMs / 1000;
+    const newLoopGapSec = (newEncoded.unitMs * 7) / 1000;
+
+    // Preserve proportional position within the message or within the trailing loop gap
+    let newElapsedSec = 0;
+    let nextIdx = 0;
+    if (oldElapsedSec >= oldTotalSec) {
+      const gapRatio =
+        oldLoopGapSec > 0 ? Math.min(1, (oldElapsedSec - oldTotalSec) / oldLoopGapSec) : 0;
+      newElapsedSec = newTotalSec + gapRatio * newLoopGapSec;
+      nextIdx = newEncoded.events.length;
+    } else if (oldElapsedSec > 0) {
+      const ratio = oldTotalSec > 0 ? Math.min(1, oldElapsedSec / oldTotalSec) : 0;
+      newElapsedSec = ratio * newTotalSec;
+      const newElapsedMs = newElapsedSec * 1000;
+      // Start scheduling at the next event that has not already passed
+      nextIdx = newEncoded.events.findIndex((ev) => ev.startMs >= newElapsedMs);
+      if (nextIdx === -1) nextIdx = newEncoded.events.length;
+    }
+
+    // Cancel future tones scheduled at the old speed so they don't overlap
+    this.audio.stopAll();
+    if (this.lastSignalOn) {
+      this.lastSignalOn = false;
+      this.callbacks.onSignalOff();
+    }
+
+    this.encoded = newEncoded;
+    const newStartSec = nowSec - this.loopCount * (newTotalSec + newLoopGapSec) - newElapsedSec;
+    if (this.useAudioClock) {
+      this.startCtxTime = newStartSec;
+      this.startPerfTime =
+        performance.now() -
+        (this.loopCount * (newTotalSec + newLoopGapSec) + newElapsedSec) * 1000;
+    } else {
+      this.startPerfTime = newStartSec * 1000;
+    }
+
+    this.audioLoopOffset = this.loopCount;
+    this.nextAudioEventIdx = nextIdx;
+    this.nextVisualEventIdx = nextIdx;
+
+    this.pumpAudioLookahead();
+  }
+
   public get isRunning(): boolean {
     return this.running;
   }
@@ -147,11 +207,14 @@ export class MorseScheduler {
     while (this.running) {
       if (this.nextAudioEventIdx >= events.length) {
         if (!this.options.loop) break;
-        this.nextAudioEventIdx = 0;
-        // Schedule next loop after word gap
+        // Schedule next loop after word gap.
+        // Only reset nextAudioEventIdx once the next loop enters the lookahead
+        // horizon; otherwise the next tick re-schedules the tail event on top
+        // of itself, making the last code sound extra loud.
         const nextLoopStart = this.getLoopBaseStartSec(this.audioLoopOffset + 1, totalSec, loopGapSec);
         if (nextLoopStart > horizonSec) break;
         this.audioLoopOffset++;
+        this.nextAudioEventIdx = 0;
         continue;
       }
 

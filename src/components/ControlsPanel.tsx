@@ -7,7 +7,9 @@ interface ControlsPanelProps {
   volume: number;
   pitchHz: number;
   hapticLevel: HapticLevel;
+  hasVibration: boolean;
   strobeColor: StrobeColor;
+  screenEnabled: boolean;
   lightMode: LightMode;
   onChangeWpm: (wpm: number) => void;
   onChangeVolume: (vol: number) => void;
@@ -27,7 +29,9 @@ export function ControlsPanel({
   volume,
   pitchHz,
   hapticLevel,
+  hasVibration,
   strobeColor,
+  screenEnabled,
   lightMode,
   onChangeWpm,
   onChangeVolume,
@@ -142,9 +146,14 @@ export function ControlsPanel({
                 </button>
               ))}
             </div>
+            {!hasVibration && (
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Vibration API is not supported by this browser/device.
+              </span>
+            )}
           </div>
 
-          {lightMode !== 'hardware_torch' && (
+          {(screenEnabled || lightMode !== 'hardware_torch') && (
             <div className="control-row">
               <div className="control-header">
                 <span>Strobe Color</span>

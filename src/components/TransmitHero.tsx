@@ -5,11 +5,13 @@ interface TransmitHeroProps {
   loop: boolean;
   wpm: number;
   lightEnabled: boolean;
+  screenEnabled: boolean;
   soundEnabled: boolean;
   vibrateEnabled: boolean;
   onToggleTransmit: () => void;
   onToggleLoop: () => void;
   onToggleLight: () => void;
+  onToggleScreen: () => void;
   onToggleSound: () => void;
   onToggleVibrate: () => void;
 }
@@ -21,11 +23,13 @@ export function TransmitHero({
   loop,
   wpm,
   lightEnabled,
+  screenEnabled,
   soundEnabled,
   vibrateEnabled,
   onToggleTransmit,
   onToggleLoop,
   onToggleLight,
+  onToggleScreen,
   onToggleSound,
   onToggleVibrate,
 }: TransmitHeroProps) {
@@ -88,8 +92,19 @@ export function TransmitHero({
           className={`pill-btn${lightEnabled ? ' active' : ''}`}
           onClick={onToggleLight}
           aria-pressed={lightEnabled}
+          title="Camera flashlight / LED torch"
         >
           Light
+        </button>
+
+        <button
+          type="button"
+          className={`pill-btn${screenEnabled ? ' active' : ''}`}
+          onClick={onToggleScreen}
+          aria-pressed={screenEnabled}
+          title="Display screen strobe"
+        >
+          Screen
         </button>
 
         <button

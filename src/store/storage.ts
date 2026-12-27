@@ -11,6 +11,7 @@ export interface AppSettings {
   hapticLevel: HapticLevel;
   strobeColor: StrobeColor;
   lightEnabled: boolean;
+  screenEnabled: boolean;
   soundEnabled: boolean;
   vibrateEnabled: boolean;
   loop: boolean;
@@ -36,6 +37,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticLevel: 'crisp',
   strobeColor: 'white',
   lightEnabled: true,
+  screenEnabled: false,
   soundEnabled: true,
   vibrateEnabled: true,
   loop: false,
@@ -93,6 +95,8 @@ export function loadSettings(): AppSettings {
       hapticLevel,
       strobeColor,
       lightEnabled: typeof p.lightEnabled === 'boolean' ? p.lightEnabled : DEFAULT_SETTINGS.lightEnabled,
+      screenEnabled:
+        typeof p.screenEnabled === 'boolean' ? p.screenEnabled : DEFAULT_SETTINGS.screenEnabled,
       soundEnabled: typeof p.soundEnabled === 'boolean' ? p.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
       vibrateEnabled:
         typeof p.vibrateEnabled === 'boolean' ? p.vibrateEnabled : DEFAULT_SETTINGS.vibrateEnabled,

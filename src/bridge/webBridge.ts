@@ -97,11 +97,27 @@ export class WebHardwareBridge implements HardwareBridge {
         ? videoTrack.getCapabilities()
         : {}) as TorchTrackCapabilities;
 
-      if (!caps.torch) {
+      if (caps.torch === false) {
         stream.getTracks().forEach((t) => t.stop());
         this.torchSupported = false;
-        this.activeLightMode = 'screen_strobe';
+        this.activeLightMode = 'none';
         return false;
+      }
+
+      // Some mobile browsers omit `torch` from getCapabilities() even when the
+      // constraint works. Probe it directly before giving up.
+      if (!caps.torch) {
+        try {
+          const probeOn: TorchConstraintSet = { torch: true };
+          const probeOff: TorchConstraintSet = { torch: false };
+          await videoTrack.applyConstraints({ advanced: [probeOn] });
+          await videoTrack.applyConstraints({ advanced: [probeOff] });
+        } catch {
+          stream.getTracks().forEach((t) => t.stop());
+          this.torchSupported = false;
+          this.activeLightMode = 'none';
+          return false;
+        }
       }
 
       this.stream = stream;
@@ -111,7 +127,7 @@ export class WebHardwareBridge implements HardwareBridge {
       return true;
     } catch {
       this.torchSupported = false;
-      this.activeLightMode = 'screen_strobe';
+      this.activeLightMode = 'none';
       return false;
     }
   }
@@ -173,8 +189,8 @@ export class WebHardwareBridge implements HardwareBridge {
 
     const mapped =
       level === 'crisp'
-        ? Math.max(15, Math.round(durationMs * 0.75))
-        : Math.max(15, Math.round(durationMs));
+        ? Math.max(25, Math.round(durationMs * 0.85))
+        : Math.max(40, Math.round(durationMs * 1.15));
 
     try {
       navigator.vibrate(mapped);

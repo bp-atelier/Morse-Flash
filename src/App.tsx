@@ -48,7 +48,8 @@ export function App() {
   const [challengeFeedback, setChallengeFeedback] = useState<string | null>(null);
 
   // Hardware & playback state
-  const [lightMode, setLightMode] = useState<LightMode>('screen_strobe');
+  const [lightMode, setLightMode] = useState<LightMode>('none');
+  const [hasVibration, setHasVibration] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSignalOn, setIsSignalOn] = useState(false);
   const [strobeActive, setStrobeActive] = useState(false);
@@ -90,6 +91,7 @@ export function App() {
     void bridgeRef.current.probeCapabilities().then((caps) => {
       if (mounted) {
         setLightMode(caps.activeLightMode);
+        setHasVibration(caps.hasVibration);
       }
     });
     return () => {
@@ -143,12 +145,11 @@ export function App() {
         onSignalOn: (ev: MorseTimelineEvent) => {
           const s = settingsRef.current;
           setIsSignalOn(true);
-          if (s.lightEnabled) {
-            if (lightModeRef.current === 'hardware_torch') {
-              void bridgeRef.current.setTorch(true);
-            } else {
-              setStrobeActive(true);
-            }
+          if (s.lightEnabled && lightModeRef.current === 'hardware_torch') {
+            void bridgeRef.current.setTorch(true);
+          }
+          if (s.screenEnabled) {
+            setStrobeActive(true);
           }
           if (s.vibrateEnabled && s.hapticLevel !== 'off') {
             bridgeRef.current.vibrate(ev.durationMs, s.hapticLevel);
@@ -215,6 +216,14 @@ export function App() {
     });
   }, [settings.loop, settings.soundEnabled, settings.volume, settings.pitchHz]);
 
+  // Keep scheduler speed (WPM) synced live mid-transmission
+  useEffect(() => {
+    if (schedulerRef.current?.isRunning && encoded.events.length > 0) {
+      schedulerRef.current.updateEncoded(encoded);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.wpm]);
+
   const startTransmission = useCallback(
     async (textToSend: string, options?: { forceNoLoop?: boolean; previewSym?: string }) => {
       const audio = audioRef.current;
@@ -228,7 +237,7 @@ export function App() {
 
       if (settingsRef.current.lightEnabled) {
         const hasTorch = await bridgeRef.current.acquireTorch();
-        const mode: LightMode = hasTorch ? 'hardware_torch' : 'screen_strobe';
+        const mode: LightMode = hasTorch ? 'hardware_torch' : 'none';
         setLightMode(mode);
         lightModeRef.current = mode;
       }
@@ -302,25 +311,24 @@ export function App() {
     if (s.soundEnabled) {
       audioRef.current?.startLiveTone(s.pitchHz, s.volume / 100);
     }
-    if (s.lightEnabled) {
-      if (lightModeRef.current === 'hardware_torch') {
-        void bridgeRef.current.setTorch(true);
-      } else {
-        setStrobeActive(true);
-      }
+    if (s.lightEnabled && lightModeRef.current === 'hardware_torch') {
+      void bridgeRef.current.setTorch(true);
+    }
+    if (s.screenEnabled) {
+      setStrobeActive(true);
+    }
+    if (s.vibrateEnabled && s.hapticLevel !== 'off') {
+      bridgeRef.current.vibrate(120, s.hapticLevel);
     }
     setIsSignalOn(true);
   }, []);
 
-  const handleTelegraphUp = useCallback((durationMs: number) => {
+  const handleTelegraphUp = useCallback(() => {
     audioRef.current?.stopLiveTone();
     void bridgeRef.current.setTorch(false);
+    bridgeRef.current.stopVibration();
     setStrobeActive(false);
     setIsSignalOn(false);
-    const s = settingsRef.current;
-    if (s.vibrateEnabled && s.hapticLevel !== 'off' && durationMs > 0) {
-      bridgeRef.current.vibrate(Math.min(durationMs, 400), s.hapticLevel);
-    }
   }, []);
 
   const handleCheckGuess = () => {
@@ -338,7 +346,7 @@ export function App() {
   return (
     <>
       <StrobeOverlay
-        active={strobeActive && settings.lightEnabled}
+        active={strobeActive && settings.screenEnabled}
         color={settings.strobeColor}
         onEmergencyStop={stopAllOutput}
       />
@@ -504,15 +512,46 @@ export function App() {
               loop={settings.loop}
               wpm={settings.wpm}
               lightEnabled={settings.lightEnabled}
+              screenEnabled={settings.screenEnabled}
               soundEnabled={settings.soundEnabled}
               vibrateEnabled={settings.vibrateEnabled}
               onToggleTransmit={handleToggleTransmit}
               onToggleLoop={() => setSettings((p) => ({ ...p, loop: !p.loop }))}
-              onToggleLight={() => setSettings((p) => ({ ...p, lightEnabled: !p.lightEnabled }))}
+              onToggleLight={() => {
+                setSettings((p) => {
+                  const next = !p.lightEnabled;
+                  if (!next) {
+                    void bridgeRef.current.setTorch(false);
+                  } else if (isPlaying) {
+                    void bridgeRef.current.acquireTorch().then((hasTorch) => {
+                      const mode: LightMode = hasTorch ? 'hardware_torch' : 'none';
+                      setLightMode(mode);
+                      lightModeRef.current = mode;
+                    });
+                  }
+                  return { ...p, lightEnabled: next };
+                });
+              }}
+              onToggleScreen={() => {
+                setSettings((p) => {
+                  const next = !p.screenEnabled;
+                  if (!next) setStrobeActive(false);
+                  return { ...p, screenEnabled: next };
+                });
+              }}
               onToggleSound={() => setSettings((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
-              onToggleVibrate={() =>
-                setSettings((p) => ({ ...p, vibrateEnabled: !p.vibrateEnabled }))
-              }
+              onToggleVibrate={() => {
+                setSettings((p) => {
+                  const next = !p.vibrateEnabled;
+                  const nextLevel = next && p.hapticLevel === 'off' ? 'crisp' : p.hapticLevel;
+                  if (next) {
+                    bridgeRef.current.vibrate(35, nextLevel);
+                  } else {
+                    bridgeRef.current.stopVibration();
+                  }
+                  return { ...p, vibrateEnabled: next, hapticLevel: nextLevel };
+                });
+              }}
             />
 
             <ControlsPanel
@@ -520,12 +559,25 @@ export function App() {
               volume={settings.volume}
               pitchHz={settings.pitchHz}
               hapticLevel={settings.hapticLevel}
+              hasVibration={hasVibration}
               strobeColor={settings.strobeColor}
+              screenEnabled={settings.screenEnabled}
               lightMode={lightMode}
               onChangeWpm={(wpm) => setSettings((p) => ({ ...p, wpm }))}
               onChangeVolume={(volume) => setSettings((p) => ({ ...p, volume }))}
               onChangePitch={(pitchHz) => setSettings((p) => ({ ...p, pitchHz }))}
-              onChangeHapticLevel={(hapticLevel) => setSettings((p) => ({ ...p, hapticLevel }))}
+              onChangeHapticLevel={(hapticLevel) => {
+                if (hapticLevel !== 'off') {
+                  bridgeRef.current.vibrate(35, hapticLevel);
+                } else {
+                  bridgeRef.current.stopVibration();
+                }
+                setSettings((p) => ({
+                  ...p,
+                  hapticLevel,
+                  vibrateEnabled: hapticLevel !== 'off',
+                }));
+              }}
               onChangeStrobeColor={(strobeColor) => setSettings((p) => ({ ...p, strobeColor }))}
             />
 

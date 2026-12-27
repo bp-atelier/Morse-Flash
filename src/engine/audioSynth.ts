@@ -59,6 +59,7 @@ export class AudioSynth {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(frequencyHz, startTimeSec);
 
+    gain.gain.value = 0;
     gain.gain.setValueAtTime(0, startTimeSec);
     gain.gain.linearRampToValueAtTime(peak, startTimeSec + ramp);
     gain.gain.setValueAtTime(peak, Math.max(startTimeSec + ramp, startTimeSec + durationSec - ramp));
@@ -95,6 +96,7 @@ export class AudioSynth {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(frequencyHz, now);
 
+    gain.gain.value = 0;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(peak, now + RAMP_SECONDS);
 
