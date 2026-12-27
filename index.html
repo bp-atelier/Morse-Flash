@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0d10" />
+    <meta name="description" content="Offline-first Morse code flashlight, audio, and haptic transmitter." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>Morse Flash</title>
+    <script>
+      // Flash-free theme initialization before first paint
+      (function () {
+        try {
+          var raw = localStorage.getItem('morse-flash:settings:v1');
+          var theme = 'dark';
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'night')) {
+              theme = parsed.theme;
+            }
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          var colors = { light: '#f4eef7', dark: '#0e0d10', night: '#000000' };
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', colors[theme] || '#0e0d10');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
