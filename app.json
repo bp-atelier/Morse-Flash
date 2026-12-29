@@ -1,0 +1,36 @@
+{
+  "slug": "morse-flash",
+  "name": {
+    "en": "Morse Flash",
+    "hi": "Morse Flash"
+  },
+  "version": "v1.0.0",
+  "badge": {
+    "en": "New",
+    "hi": "नया"
+  },
+  "tags": ["Offline-First", "Utilities", "Morse Code", "Flashlight", "PWA", "Emergency"],
+  "shortDesc": {
+    "en": "Offline Morse code transmitter synced across flashlight, screen strobe, audio, and haptics—zero ads, zero login.",
+    "hi": "ऑफ़लाइन मोर्स कोड ट्रांसमीटर: फ्लैशलाइट, स्क्रीन स्ट्रोब, साउंड और वाइब्रेशन के साथ—बिना ऐड और बिना लॉगिन।"
+  },
+  "releaseNotes": [
+    {
+      "version": "v1.0.0",
+      "date": "2026-12-27",
+      "notes": {
+        "en": "Initial public launch with synchronized LED/screen/audio/haptic transmission, manual telegraph key decoder, reference guide, 3 themes, and shareable Secret Blink links.",
+        "hi": "पहला पब्लिक लॉन्च: LED/स्क्रीन/साउंड/वाइब्रेशन सिंक ट्रांसमिशन, मैनुअल टेलीग्राफ़ की डिकोडर, रेफ़रेंस गाइड, 3 थीम्स और शेयर करने वाले Secret Blink लिंक के साथ।"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "text": {
+        "en": "Cleanest Morse app I've tried. No ads, tight timing, and the Secret Blink challenge links are unexpectedly fun.",
+        "hi": "एकदम साफ़-सुथरा मोर्स ऐप है—कोई ऐड नहीं, टाइमिंग कमाल की है, और Secret Blink चैलेंज लिंक दोस्तों के साथ काफ़ी मज़ेदार हैं।"
+      },
+      "author": "BP Atelier"
+    }
+  ]
+}

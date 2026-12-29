@@ -1,0 +1,7 @@
+A bold, scroll-stopping 16:9 landscape storefront cover image for "Morse Flash", a pocket Morse code flashlight, audio, and haptic transmitter PWA.
+
+Anchor directly on the app's icon motif: a large, sculptural centerpiece featuring a glowing warm antique gold circle (Morse dot, #c9a25e / #dfb975) with subtle concentric radial light rings, paired next to a sleek warm off-white pill bar (Morse dash, #f2eee8) floating above a matte obsidian dark surface (#0e0d10 / #17151b).
+
+Surround with subtle, atmospheric visual cues from the app: delicate concentric pulse rings, faint translucent beams of warm golden flashlight light fanning softly from the dot and dash, subtle crimson-amber atmospheric glow (#b83c4c / #d1495b) in the deep background vignette, and subtle waveform/telegraph signal arcs fading outward.
+
+High-contrast, minimal, iconic, tactile luxury hardware aesthetic — instantly legible even when shrunk to a small storefront card thumbnail. Strictly NO text, NO letters, NO numbers, NO badges, NO UI screenshots, NO watermarks.
