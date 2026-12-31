@@ -22,12 +22,6 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
 
   if (!open) return null;
 
-  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
-    ABOUT_CONFIG.upiId,
-  )}&pn=${encodeURIComponent(ABOUT_CONFIG.payeeName)}&tn=${encodeURIComponent(
-    ABOUT_CONFIG.paymentNote,
-  )}&cu=INR`;
-
   const handleClose = () => {
     setView('about');
     onClose();
@@ -186,20 +180,25 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
                 </div>
               </div>
 
-              <div className="about-actions">
-                <a href={upiDeepLink} className="pill-btn primary about-action-btn">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
-                    <path d="M12 18h.01" />
-                  </svg>
-                  Open UPI App
-                </a>
+              <p
+                style={{
+                  margin: 0,
+                  textAlign: 'center',
+                  fontSize: '0.78rem',
+                  lineHeight: 1.45,
+                  color: 'var(--text-muted)',
+                }}
+              >
+                In India? Scan with any UPI app, or copy the UPI ID and paste it in Paytm / PhonePe
+                / GPay / BHIM. Outside India or paying by card/PayPal? Use Buy Me a Coffee.
+              </p>
 
+              <div className="about-actions" style={{ gridTemplateColumns: '1fr' }}>
                 <a
                   href={ABOUT_CONFIG.buyMeACoffeeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pill-btn about-action-btn"
+                  className="pill-btn primary about-action-btn"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
